@@ -5,7 +5,7 @@ and a temporary Confirm button. No parsing or generation of firewall rules.
 
 ## Install
 
-Requirements: Cockpit, systemd, Python 3, Bash, GNU make/install; iptables and
+Requirements: Cockpit, systemd, Python 3, Bash, GNU make/install, flock (util-linux); iptables and
 ip6tables (or whatever commands your own script uses). Debian/Arch-style
 systems are intended. No npm, web server, React, database, or custom HTTP API.
 
@@ -42,6 +42,20 @@ The module does not manage those files directly or install netfilter-persistent.
 On Arch, use the paths and persistence mechanism already used by your machine.
 The controller always runs the script with `/bin/bash`, as root, from its own
 configuration directory. Use absolute paths for any other files it needs.
+
+## Uninstall
+
+```sh
+sudo make uninstall
+```
+
+Removes the installed Cockpit UI files, helper, and systemd service, then
+reloads systemd. The firewall script in `/etc/cockpit-iptables/` and recovery
+data in `/var/lib/cockpit-iptables/` are preserved for reinstallation.
+Live firewall rules and any persistent iptables rules are left untouched.
+Uninstall refuses to run during an active transaction or pending recovery.
+Close the Cockpit IPtables page before uninstalling. To reinstall, simply run
+`sudo make install` again; uninstalling first is optional.
 
 ## Transaction behavior
 
