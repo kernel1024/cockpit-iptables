@@ -86,18 +86,43 @@ def service_state():
                                     '--value', UNIT], text=True).strip()
 
 
-def enqueue(request):
-    txid = request['id']
-    if not isinstance(txid, str) or not re.fullmatch(r'[0-9a-f]{32}', txid):
-        raise ValueError('Invalid transaction identifier.')
-    content = request['script'].encode('utf-8')
+def validate_script(text):
+    if not isinstance(text, str):
+        raise ValueError('Script must be UTF-8 text.')
+    content = text.encode('utf-8')
     if not content.strip() or len(content) > MAX_BYTES or b'\x00' in content:
         raise ValueError('Script must be nonempty UTF-8 text, at most 256 KiB.')
     check = subprocess.run(['/bin/bash', '-n'], input=content, capture_output=True,
                            timeout=5)
     if check.returncode:
         raise ValueError('Bash syntax check failed: ' + check.stderr.decode(errors='replace'))
+    return content
+
+
+def create(request):
+    """Install the initial known-good rollback script without executing it."""
+    content = validate_script(request['script'])
     with locked():
+        if request['revision'] is not None or SCRIPT.exists() or SCRIPT.is_symlink():
+            raise ValueError('Script already exists or changed on disk; reload before creating.')
+        state = read_state()
+        if state['phase'] in BUSY or state['phase'] == 'rollback_failed':
+            raise ValueError('A transaction is pending or requires manual recovery.')
+        if service_state() not in {'inactive', 'failed'}:
+            raise ValueError('Previous transaction service is still finishing; retry shortly.')
+        atomic(SCRIPT, content)
+        save({}, 'idle', 'Initial script saved without execution.')
+        return snapshot(include_script=True)
+
+
+def enqueue(request):
+    txid = request['id']
+    if not isinstance(txid, str) or not re.fullmatch(r'[0-9a-f]{32}', txid):
+        raise ValueError('Invalid transaction identifier.')
+    content = validate_script(request['script'])
+    with locked():
+        if not SCRIPT.exists():
+            raise ValueError('Create a known-good initial script before applying.')
         old = SCRIPT.read_bytes()  # Never apply without an existing recovery script.
         if request['revision'] != digest(old):
             raise ValueError('Script changed on disk; reload before applying.')
@@ -237,9 +262,10 @@ def main():
             if s['phase'] == 'queued' and service_state() in {'inactive', 'failed'}:
                 save(s, 'failed', 'Transaction never started; firewall unchanged.')
             result = snapshot(command == 'get')
-    elif command == 'apply':
+    elif command in {'create', 'apply'}:
         raw = sys.stdin.buffer.read(MAX_BYTES * 6 + 4096)
-        result = enqueue(json.loads(raw))
+        request = json.loads(raw)
+        result = create(request) if command == 'create' else enqueue(request)
     elif command == 'confirm' and len(sys.argv) == 3:
         result = confirm(sys.argv[2])
     elif command == 'worker':

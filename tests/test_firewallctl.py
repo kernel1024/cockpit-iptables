@@ -37,6 +37,54 @@ class TransactionTests(unittest.TestCase):
     def state(self):
         with fw.locked(): return fw.snapshot()
 
+    def create(self, content=None, revision=None):
+        with patch.object(fw, 'service_state', return_value='inactive'):
+            return fw.create({'script': (self.old if content is None else content).decode(),
+                              'revision': revision})
+
+    def test_first_run_creates_without_execution(self):
+        self.script.unlink()
+        self.assertIsNone(self.state()['revision'])
+        result = self.create()
+        self.assertEqual(result['revision'], fw.digest(self.old))
+        self.assertEqual(result['script'], self.old.decode())
+        self.assertEqual(self.script.read_bytes(), self.old)
+        self.assertEqual(self.script.stat().st_mode & 0o777, 0o700)
+        self.assertFalse(self.marker.exists())
+        self.enqueue(); fw.worker()
+        self.assertEqual(self.state()['phase'], 'rolled_back')
+        self.assertEqual(self.marker.read_text(), 'old')
+
+    def test_create_refuses_existing_script(self):
+        with self.assertRaisesRegex(ValueError, 'already exists'):
+            self.create(self.new)
+        self.assertEqual(self.script.read_bytes(), self.old)
+
+    def test_create_rejects_bad_syntax(self):
+        self.script.unlink()
+        with self.assertRaisesRegex(ValueError, 'syntax'):
+            self.create(b'if then\n')
+        self.assertFalse(self.script.exists())
+
+    def test_create_rejects_stale_revision(self):
+        self.script.unlink()
+        with self.assertRaisesRegex(ValueError, 'changed'):
+            self.create(revision='wrong')
+        self.assertFalse(self.script.exists())
+
+    def test_apply_requires_initial_script(self):
+        self.script.unlink()
+        with self.assertRaisesRegex(ValueError, 'Create a known-good'):
+            self.enqueue()
+        self.assertFalse(self.script.exists())
+
+    def test_create_rejects_pending_transaction(self):
+        self.enqueue()
+        self.script.unlink()
+        with self.assertRaisesRegex(ValueError, 'pending'):
+            self.create()
+        self.assertFalse(self.script.exists())
+
     def test_expiry_runs_old_script(self):
         self.enqueue(); fw.worker()
         self.assertEqual(self.state()['phase'], 'rolled_back')
