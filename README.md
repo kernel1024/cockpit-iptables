@@ -13,13 +13,28 @@ From the extracted directory:
 
 ```sh
 sudo make install
-# Start with YOUR known-good, already tested firewall script:
-sudo install -m 0700 /path/to/your/firewall.sh /etc/cockpit-iptables/firewall.sh
 ```
 
 Do not overwrite an existing managed script when upgrading. Installation never
 runs a firewall script or changes any firewall rules. Log out of Cockpit and
 log back in, then choose **IPtables** under Tools and enable administrative access.
+
+### First launch
+
+If no managed script exists, the editor is enabled and its button reads
+**Create script**. Paste your known-good, already tested script that recreates
+the currently working firewall, and click Create script. This validates Bash
+syntax and saves it without executing it or modifying live firewall rules.
+The button then becomes **Apply**. Subsequent applications use the usual
+30-second rollback transaction.
+
+Creating a file does not establish that its contents are safe or reproduce the
+live firewall. Do not use an untested candidate as the initial rollback baseline.
+Alternatively, install an existing known-good script from the command line:
+
+```sh
+sudo install -m 0700 /path/to/your/firewall.sh /etc/cockpit-iptables/firewall.sh
+```
 
 On Debian, the script can continue to save rules itself with `iptables-save`
 and `ip6tables-save` to `/etc/iptables/rules.v4` and `/etc/iptables/rules.v6`.

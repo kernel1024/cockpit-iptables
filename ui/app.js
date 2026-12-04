@@ -26,14 +26,17 @@ function showError(message) {
 function render() {
     const busy = pending.has(state.phase);
     const blocked = state.phase === 'rollback_failed';
-    editor.disabled = !loaded || activeRequest || busy || blocked || revision === null;
-    apply.disabled = editor.disabled || !reachable || stale;
+    const firstRun = loaded && revision === null;
+    editor.disabled = !loaded || activeRequest || busy || blocked;
+    apply.textContent = firstRun ? 'Create script' : 'Apply';
+    apply.disabled = editor.disabled || !reachable || stale || !editor.value.trim();
     confirm.hidden = state.phase !== 'awaiting';
     confirm.disabled = activeRequest || !reachable || state.remaining <= 0;
     status.textContent = state.phase === 'awaiting'
         ? `Rollback in ${state.remaining}s unless confirmed.`
         : (state.message || (loaded ? 'Ready' : 'Loading…'));
-    if (loaded && revision === null) status.textContent = 'No initial firewall script installed.';
+    if (firstRun && !busy && !blocked)
+        status.textContent = 'Paste a known-good firewall script to create the rollback baseline. It will be saved, not executed.';
     if (!reachable) status.textContent += ' (Server unavailable; rollback is server-side.)';
 }
 function ingest(next) {
@@ -90,7 +93,13 @@ async function action(kind) {
     showError('');
     render();
     try {
-        if (kind === 'apply') {
+        if (kind === 'apply' && revision === null) {
+            const next = await call(['create'], { script: editor.value, revision });
+            revision = next.revision;
+            baseline = next.script;
+            editor.value = baseline;
+            ingest(next);
+        } else if (kind === 'apply') {
             const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
                                   v => v.toString(16).padStart(2, '0')).join('');
             own = { id, script: editor.value, revision };
