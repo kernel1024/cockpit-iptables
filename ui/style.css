@@ -3,7 +3,33 @@ body { margin: 0; background: Canvas; color: CanvasText; }
 main { box-sizing: border-box; min-height: 100vh; display: flex; flex-direction: column; padding: 24px; gap: 12px; }
 h1 { margin: 0 0 4px; font-size: 24px; font-weight: 600; }
 label { font-family: monospace; overflow-wrap: anywhere; }
-textarea { box-sizing: border-box; width: 100%; flex: 1 1 auto; min-height: 360px; height: calc(100vh - 175px); resize: vertical; padding: 12px; font: 14px/1.5 ui-monospace, monospace; tab-size: 4; white-space: pre; overflow: auto; border: 1px solid GrayText; border-radius: 3px; background: Field; color: FieldText; }
+.script-editor { position: relative; box-sizing: border-box; width: 100%; flex: 1 1 auto; min-height: 360px; height: calc(100vh - 175px); resize: vertical; overflow: hidden; border: 1px solid GrayText; border-radius: 3px; background: Field; }
+.script-editor textarea, #highlight { box-sizing: border-box; margin: 0; padding: 12px; border: 0; font: 14px/1.5 ui-monospace, monospace; font-variant-ligatures: none; letter-spacing: normal; tab-size: 4; white-space: pre; overflow-wrap: normal; word-break: normal; }
+#highlight { position: absolute; top: 0; left: 0; overflow: hidden; pointer-events: none; color: FieldText; }
+.script-editor textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: auto; background: transparent; color: transparent; caret-color: FieldText; opacity: 1; }
+.script-editor textarea::selection { color: HighlightText; background: Highlight; }
+.script-editor:focus-within { outline: 2px solid #0066cc; outline-offset: -2px; }
+.syntax-comment { color: #64734b; }
+.syntax-string { color: #a31515; }
+.syntax-variable { color: #8844a8; }
+.syntax-operator { color: #555; }
+.syntax-keyword { color: #0057b7; }
+.syntax-command { color: #005f73; }
+.syntax-option { color: #805000; }
+@media (prefers-color-scheme: dark) {
+    .syntax-comment { color: #a8bb86; }
+    .syntax-string { color: #f0ad9c; }
+    .syntax-variable { color: #d7a8ef; }
+    .syntax-operator { color: #c3c6ce; }
+    .syntax-keyword { color: #82b8ff; }
+    .syntax-command { color: #80d8df; }
+    .syntax-option { color: #e7c37b; }
+}
+@media (forced-colors: active) {
+    #highlight { display: none; }
+    .script-editor textarea { color: FieldText; background: Field; }
+}
+
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 button { font: inherit; border: 1px solid #0066cc; border-radius: 3px; background: #0066cc; color: white; padding: 7px 18px; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }

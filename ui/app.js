@@ -1,6 +1,7 @@
 'use strict';
 const helper = '/usr/local/libexec/cockpit-iptables/firewallctl';
 const editor = document.querySelector('#script');
+const updateHighlight = attachHighlight(editor, document.querySelector('#highlight'));
 const apply = document.querySelector('#apply');
 const confirm = document.querySelector('#confirm');
 const status = document.querySelector('#status');
@@ -24,6 +25,7 @@ function showError(message) {
     error.hidden = !message;
 }
 function render() {
+    updateHighlight();
     const busy = pending.has(state.phase);
     const blocked = state.phase === 'rollback_failed';
     const firstRun = loaded && revision === null;
