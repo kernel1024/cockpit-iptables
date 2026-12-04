@@ -1,0 +1,11 @@
+[Unit]
+Description=Cockpit firewall script transaction
+
+[Service]
+Type=exec
+ExecStart=/usr/local/libexec/cockpit-iptables/firewallctl worker
+ExecStopPost=/usr/local/libexec/cockpit-iptables/firewallctl recover
+KillMode=control-group
+RuntimeMaxSec=90s
+TimeoutStopSec=30s
+UMask=0077
