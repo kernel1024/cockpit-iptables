@@ -1,5 +1,7 @@
 # Cockpit IPtables
 
+![Vibecoded](https://img.shields.io/badge/vibecoded-100%25-yellowgreen)
+
 A small, build-free Cockpit extension: one Bash script, one syntax-highlighted textarea, Apply,
 and a temporary Confirm button. No parsing or generation of firewall rules.
 
