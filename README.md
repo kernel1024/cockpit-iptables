@@ -1,6 +1,6 @@
 # Cockpit IPtables
 
-A small, build-free Cockpit extension: one Bash script, one textarea, Apply,
+A small, build-free Cockpit extension: one Bash script, one syntax-highlighted textarea, Apply,
 and a temporary Confirm button. No parsing or generation of firewall rules.
 
 ## Install
@@ -56,6 +56,16 @@ Live firewall rules and any persistent iptables rules are left untouched.
 Uninstall refuses to run during an active transaction or pending recovery.
 Close the Cockpit IPtables page before uninstalling. To reinstall, simply run
 `sudo make install` again; uninstalling first is optional.
+
+## Editor
+
+The native textarea has a lightweight, local Bash highlighting layer for
+comments, strings, variables, keywords, common firewall commands, options and
+operators. Light/dark colors follow the browser color scheme; forced-colors
+mode uses plain text. The highlighter is for display only, not a complete Bash
+parser (nested expansions and here-documents are not fully highlighted).
+The original text is still sent unchanged to the backend. No external
+JavaScript dependencies, network requests or frontend build step are needed.
 
 ## Transaction behavior
 
@@ -118,7 +128,7 @@ helper's `recover` command restores and runs the previous script. Do not run
 make test
 ```
 
-Uses Python's standard unittest and Node.js only for JavaScript syntax checking.
+Uses Python's standard unittest and Node.js for JavaScript syntax checking and highlighting tests.
 Backend tests execute harmless scripts in temporary directories, mocking systemd
 startup. No real firewall, Cockpit session or running systemd instance is needed.
 Live Cockpit/systemd integration and real network lockout tests are still required.

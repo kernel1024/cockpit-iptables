@@ -6,13 +6,17 @@
   <title>IPtables</title>
   <script src="../base1/cockpit.js"></script>
   <link rel="stylesheet" href="style.css">
+  <script src="highlight.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <main>
     <h1>IPtables</h1>
     <label for="script">/etc/cockpit-iptables/firewall.sh</label>
-    <textarea id="script" spellcheck="false" autocapitalize="off" autocomplete="off" disabled></textarea>
+    <div class="script-editor">
+      <pre id="highlight" aria-hidden="true"></pre>
+      <textarea id="script" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" disabled></textarea>
+    </div>
     <div class="actions">
       <button id="apply" disabled>Apply</button>
       <button id="confirm" hidden disabled>Confirm</button>
